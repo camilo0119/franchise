@@ -1,0 +1,117 @@
+package com.nequi.franchise.service;
+
+import com.nequi.franchise.dto.FranchiseRequestDTO;
+import com.nequi.franchise.dto.FranchiseResponseDTO;
+import com.nequi.franchise.model.Franchise;
+import com.nequi.franchise.repository.FranchiseRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class FranchiseService {
+
+    private final FranchiseRepository franchiseRepository;
+
+    @Cacheable(value = "franchises", key = "#id")
+    @Transactional(readOnly = true)
+    public FranchiseResponseDTO findById(Long id) {
+        log.debug("Buscando franquicia con ID: {}", id);
+        Franchise franchise = franchiseRepository.findById(id)
+                .orElseThrow(() -> {
+                    log.error("Franquicia no encontrada con ID: {}", id);
+                    return new RuntimeException("Franquicia no encontrada con ID: " + id);
+                });
+        log.info("Franquicia encontrada: {} (ID: {})", franchise.getName(), id);
+        return mapToResponseDTO(franchise);
+    }
+
+    @Cacheable(value = "franchises", key = "'all'")
+    @Transactional(readOnly = true)
+    public List<FranchiseResponseDTO> findAll() {
+        log.debug("Obteniendo todas las franquicias");
+        List<Franchise> franchises = franchiseRepository.findAll();
+        log.info("Se encontraron {} franquicias", franchises.size());
+        return franchises.stream()
+                .map(this::mapToResponseDTO)
+                .collect(Collectors.toList());
+    }
+
+    @CacheEvict(value = "franchises", allEntries = true)
+    public FranchiseResponseDTO create(FranchiseRequestDTO request) {
+        log.info("Creando nueva franquicia: {}", request.getName());
+        
+        if (franchiseRepository.existsByNameIgnoreCase(request.getName())) {
+            log.error("Intento de crear franquicia con nombre duplicado: {}", request.getName());
+            throw new RuntimeException("Ya existe una franquicia con el nombre: " + request.getName());
+        }
+
+        Franchise franchise = Franchise.builder()
+                .name(request.getName())
+                .description(request.getDescription())
+                .build();
+
+        franchise = franchiseRepository.save(franchise);
+        log.info("Franquicia creada exitosamente: {} (ID: {})", franchise.getName(), franchise.getId());
+        return mapToResponseDTO(franchise);
+    }
+
+    @CachePut(value = "franchises", key = "#id")
+    @CacheEvict(value = "franchises", key = "'all'")
+    public FranchiseResponseDTO update(Long id, FranchiseRequestDTO request) {
+        log.info("Actualizando franquicia con ID: {} a nombre: {}", id, request.getName());
+        
+        Franchise franchise = franchiseRepository.findById(id)
+                .orElseThrow(() -> {
+                    log.error("Intento de actualizar franquicia inexistente con ID: {}", id);
+                    return new RuntimeException("Franquicia no encontrada con ID: " + id);
+                });
+
+        if (franchiseRepository.existsByNameIgnoreCase(request.getName()) && 
+            !franchise.getName().equals(request.getName())) {
+            log.error("Intento de actualizar franquicia con nombre duplicado: {}", request.getName());
+            throw new RuntimeException("Ya existe una franquicia con el nombre: " + request.getName());
+        }
+
+        String oldName = franchise.getName();
+        franchise.setName(request.getName());
+        franchise.setDescription(request.getDescription());
+
+        franchise = franchiseRepository.save(franchise);
+        log.info("Franquicia actualizada exitosamente: {} -> {} (ID: {})", oldName, franchise.getName(), id);
+        return mapToResponseDTO(franchise);
+    }
+
+    @CacheEvict(value = "franchises", allEntries = true)
+    public void deleteById(Long id) {
+        log.info("Eliminando franquicia con ID: {}", id);
+        
+        if (!franchiseRepository.existsById(id)) {
+            log.error("Intento de eliminar franquicia inexistente con ID: {}", id);
+            throw new RuntimeException("Franquicia no encontrada con ID: " + id);
+        }
+        
+        franchiseRepository.deleteById(id);
+        log.info("Franquicia eliminada exitosamente con ID: {}", id);
+    }
+
+    private FranchiseResponseDTO mapToResponseDTO(Franchise franchise) {
+        return FranchiseResponseDTO.builder()
+                .id(franchise.getId())
+                .name(franchise.getName())
+                .description(franchise.getDescription())
+                .createdAt(franchise.getCreatedAt())
+                .updatedAt(franchise.getUpdatedAt())
+                .build();
+    }
+}
