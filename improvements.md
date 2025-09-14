@@ -1,1 +1,0 @@
-# Mejoras del segundo día
