@@ -2,6 +2,7 @@ package com.nequi.franchise.controller;
 
 import com.nequi.franchise.dto.FranchiseRequestDTO;
 import com.nequi.franchise.dto.FranchiseResponseDTO;
+import com.nequi.franchise.dto.NameUpdateRequestDTO;
 import com.nequi.franchise.service.FranchiseService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -58,5 +59,13 @@ public class FranchiseController {
         franchiseService.deleteById(id);
         log.info("Franquicia eliminada exitosamente con ID: {}", id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}/name")
+    public ResponseEntity<FranchiseResponseDTO> updateFranchiseName(@PathVariable Long id, @Valid @RequestBody NameUpdateRequestDTO request) {
+        log.info("Solicitud PATCH para actualizar nombre de franquicia ID: {} a: {}", id, request.getName());
+        FranchiseResponseDTO franchise = franchiseService.updateName(id, request);
+        log.info("Nombre de franquicia actualizado exitosamente con ID: {}", id);
+        return ResponseEntity.ok(franchise);
     }
 }

@@ -4,6 +4,7 @@ import com.nequi.franchise.dto.ProductRequestDTO;
 import com.nequi.franchise.dto.ProductResponseDTO;
 import com.nequi.franchise.dto.ProductStockResponseDTO;
 import com.nequi.franchise.dto.StockUpdateRequestDTO;
+import com.nequi.franchise.dto.NameUpdateRequestDTO;
 import com.nequi.franchise.service.ProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -72,5 +73,13 @@ public class ProductController {
     public ResponseEntity<Void> deleteProduct(@PathVariable Long id) {
         productService.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}/name")
+    public ResponseEntity<ProductResponseDTO> updateProductName(@PathVariable Long id, @Valid @RequestBody NameUpdateRequestDTO request) {
+        log.info("Solicitud PATCH para actualizar nombre de producto ID: {} a: {}", id, request.getName());
+        ProductResponseDTO product = productService.updateName(id, request);
+        log.info("Nombre de producto actualizado exitosamente con ID: {}", id);
+        return ResponseEntity.ok(product);
     }
 }

@@ -2,6 +2,7 @@ package com.nequi.franchise.service;
 
 import com.nequi.franchise.dto.FranchiseRequestDTO;
 import com.nequi.franchise.dto.FranchiseResponseDTO;
+import com.nequi.franchise.dto.NameUpdateRequestDTO;
 import com.nequi.franchise.model.Franchise;
 import com.nequi.franchise.repository.FranchiseRepository;
 import lombok.RequiredArgsConstructor;
@@ -103,6 +104,31 @@ public class FranchiseService {
         
         franchiseRepository.deleteById(id);
         log.info("Franquicia eliminada exitosamente con ID: {}", id);
+    }
+
+    @CachePut(value = "franchises", key = "#id")
+    @CacheEvict(value = "franchises", key = "'all'")
+    public FranchiseResponseDTO updateName(Long id, NameUpdateRequestDTO request) {
+        log.info("Actualizando nombre de franquicia con ID: {} a: {}", id, request.getName());
+        
+        Franchise franchise = franchiseRepository.findById(id)
+                .orElseThrow(() -> {
+                    log.error("Intento de actualizar nombre de franquicia inexistente con ID: {}", id);
+                    return new RuntimeException("Franquicia no encontrada con ID: " + id);
+                });
+
+        if (franchiseRepository.existsByNameIgnoreCase(request.getName()) && 
+            !franchise.getName().equals(request.getName())) {
+            log.error("Intento de actualizar franquicia con nombre duplicado: {}", request.getName());
+            throw new RuntimeException("Ya existe una franquicia con el nombre: " + request.getName());
+        }
+
+        String oldName = franchise.getName();
+        franchise.setName(request.getName());
+
+        franchise = franchiseRepository.save(franchise);
+        log.info("Nombre de franquicia actualizado exitosamente: {} -> {} (ID: {})", oldName, franchise.getName(), id);
+        return mapToResponseDTO(franchise);
     }
 
     private FranchiseResponseDTO mapToResponseDTO(Franchise franchise) {

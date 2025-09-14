@@ -2,6 +2,7 @@ package com.nequi.franchise.service;
 
 import com.nequi.franchise.dto.BranchRequestDTO;
 import com.nequi.franchise.dto.BranchResponseDTO;
+import com.nequi.franchise.dto.NameUpdateRequestDTO;
 import com.nequi.franchise.model.Branch;
 import com.nequi.franchise.model.Franchise;
 import com.nequi.franchise.repository.BranchRepository;
@@ -109,6 +110,32 @@ public class BranchService {
             throw new RuntimeException("Sucursal no encontrada con ID: " + id);
         }
         branchRepository.deleteById(id);
+    }
+
+    @CachePut(value = "branches", key = "#id")
+    @CacheEvict(value = "branches", key = "'all'")
+    public BranchResponseDTO updateName(Long id, NameUpdateRequestDTO request) {
+        log.info("Actualizando nombre de sucursal con ID: {} a: {}", id, request.getName());
+        
+        Branch branch = branchRepository.findById(id)
+                .orElseThrow(() -> {
+                    log.error("Intento de actualizar nombre de sucursal inexistente con ID: {}", id);
+                    return new RuntimeException("Sucursal no encontrada con ID: " + id);
+                });
+
+        if (branchRepository.existsByNameAndFranchiseId(request.getName(), branch.getFranchise().getId()) && 
+            !branch.getName().equals(request.getName())) {
+            log.error("Intento de actualizar sucursal con nombre duplicado: {} en franquicia ID: {}", 
+                     request.getName(), branch.getFranchise().getId());
+            throw new RuntimeException("Ya existe una sucursal con el nombre: " + request.getName() + " en esta franquicia");
+        }
+
+        String oldName = branch.getName();
+        branch.setName(request.getName());
+
+        branch = branchRepository.save(branch);
+        log.info("Nombre de sucursal actualizado exitosamente: {} -> {} (ID: {})", oldName, branch.getName(), id);
+        return mapToResponseDTO(branch);
     }
 
     private BranchResponseDTO mapToResponseDTO(Branch branch) {

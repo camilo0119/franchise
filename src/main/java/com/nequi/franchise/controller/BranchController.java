@@ -2,15 +2,18 @@ package com.nequi.franchise.controller;
 
 import com.nequi.franchise.dto.BranchRequestDTO;
 import com.nequi.franchise.dto.BranchResponseDTO;
+import com.nequi.franchise.dto.NameUpdateRequestDTO;
 import com.nequi.franchise.service.BranchService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/branches")
 @RequiredArgsConstructor
@@ -52,5 +55,13 @@ public class BranchController {
     public ResponseEntity<Void> deleteBranch(@PathVariable Long id) {
         branchService.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}/name")
+    public ResponseEntity<BranchResponseDTO> updateBranchName(@PathVariable Long id, @Valid @RequestBody NameUpdateRequestDTO request) {
+        log.info("Solicitud PATCH para actualizar nombre de sucursal ID: {} a: {}", id, request.getName());
+        BranchResponseDTO branch = branchService.updateName(id, request);
+        log.info("Nombre de sucursal actualizado exitosamente con ID: {}", id);
+        return ResponseEntity.ok(branch);
     }
 }

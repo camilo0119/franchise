@@ -4,6 +4,7 @@ import com.nequi.franchise.dto.ProductRequestDTO;
 import com.nequi.franchise.dto.ProductResponseDTO;
 import com.nequi.franchise.dto.ProductStockResponseDTO;
 import com.nequi.franchise.dto.StockUpdateRequestDTO;
+import com.nequi.franchise.dto.NameUpdateRequestDTO;
 import com.nequi.franchise.model.Branch;
 import com.nequi.franchise.model.Product;
 import com.nequi.franchise.repository.BranchRepository;
@@ -157,6 +158,32 @@ public class ProductService {
                 .updatedAt(product.getUpdatedAt())
                 .branchId(product.getBranch().getId())
                 .build();
+    }
+
+    @CachePut(value = "products", key = "#id")
+    @CacheEvict(value = "products", key = "'all'")
+    public ProductResponseDTO updateName(Long id, NameUpdateRequestDTO request) {
+        log.info("Actualizando nombre de producto con ID: {} a: {}", id, request.getName());
+        
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> {
+                    log.error("Intento de actualizar nombre de producto inexistente con ID: {}", id);
+                    return new RuntimeException("Producto no encontrado con ID: " + id);
+                });
+
+        if (productRepository.existsByNameAndBranchId(request.getName(), product.getBranch().getId()) && 
+            !product.getName().equals(request.getName())) {
+            log.error("Intento de actualizar producto con nombre duplicado: {} en sucursal ID: {}", 
+                     request.getName(), product.getBranch().getId());
+            throw new RuntimeException("Ya existe un producto con el nombre: " + request.getName() + " en esta sucursal");
+        }
+
+        String oldName = product.getName();
+        product.setName(request.getName());
+
+        product = productRepository.save(product);
+        log.info("Nombre de producto actualizado exitosamente: {} -> {} (ID: {})", oldName, product.getName(), id);
+        return mapToResponseDTO(product);
     }
 
     private ProductStockResponseDTO mapToProductStockResponseDTO(Product product) {
