@@ -4,6 +4,8 @@ import com.nequi.franchise.dto.FranchiseRequestDTO;
 import com.nequi.franchise.dto.FranchiseResponseDTO;
 import com.nequi.franchise.dto.NameUpdateRequestDTO;
 import com.nequi.franchise.service.FranchiseService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,11 +19,13 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/franchises")
 @RequiredArgsConstructor
+@Tag(name = "Franchises", description = "API para gestión de franquicias")
 public class FranchiseController {
 
     private final FranchiseService franchiseService;
 
     @GetMapping
+    @Operation(summary = "Obtener todas las franquicias", description = "Retorna una lista de todas las franquicias con sus sucursales y productos")
     public ResponseEntity<List<FranchiseResponseDTO>> getAllFranchises() {
         log.info("Solicitud GET para obtener todas las franquicias");
         List<FranchiseResponseDTO> franchises = franchiseService.findAll();
@@ -30,6 +34,7 @@ public class FranchiseController {
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Obtener franquicia por ID", description = "Retorna una franquicia específica con sus sucursales y productos")
     public ResponseEntity<FranchiseResponseDTO> getFranchiseById(@PathVariable Long id) {
         log.info("Solicitud GET para obtener franquicia con ID: {}", id);
         FranchiseResponseDTO franchise = franchiseService.findById(id);
@@ -38,6 +43,7 @@ public class FranchiseController {
     }
 
     @PostMapping
+    @Operation(summary = "Crear nueva franquicia", description = "Crea una nueva franquicia en el sistema")
     public ResponseEntity<FranchiseResponseDTO> createFranchise(@Valid @RequestBody FranchiseRequestDTO request) {
         log.info("Solicitud POST para crear franquicia: {}", request.getName());
         FranchiseResponseDTO franchise = franchiseService.create(request);
@@ -46,6 +52,7 @@ public class FranchiseController {
     }
 
     @PutMapping("/{id}")
+    @Operation(summary = "Actualizar franquicia", description = "Actualiza completamente una franquicia existente")
     public ResponseEntity<FranchiseResponseDTO> updateFranchise(@PathVariable Long id, @Valid @RequestBody FranchiseRequestDTO request) {
         log.info("Solicitud PUT para actualizar franquicia ID: {} a nombre: {}", id, request.getName());
         FranchiseResponseDTO franchise = franchiseService.update(id, request);
@@ -54,6 +61,7 @@ public class FranchiseController {
     }
 
     @DeleteMapping("/{id}")
+    @Operation(summary = "Eliminar franquicia", description = "Elimina una franquicia del sistema")
     public ResponseEntity<Void> deleteFranchise(@PathVariable Long id) {
         log.info("Solicitud DELETE para eliminar franquicia con ID: {}", id);
         franchiseService.deleteById(id);
@@ -62,6 +70,7 @@ public class FranchiseController {
     }
 
     @PatchMapping("/{id}/name")
+    @Operation(summary = "Actualizar nombre de franquicia", description = "Actualiza únicamente el nombre de una franquicia")
     public ResponseEntity<FranchiseResponseDTO> updateFranchiseName(@PathVariable Long id, @Valid @RequestBody NameUpdateRequestDTO request) {
         log.info("Solicitud PATCH para actualizar nombre de franquicia ID: {} a: {}", id, request.getName());
         FranchiseResponseDTO franchise = franchiseService.updateName(id, request);
