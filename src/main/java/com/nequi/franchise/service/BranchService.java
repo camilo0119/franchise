@@ -3,8 +3,10 @@ package com.nequi.franchise.service;
 import com.nequi.franchise.dto.BranchRequestDTO;
 import com.nequi.franchise.dto.BranchResponseDTO;
 import com.nequi.franchise.dto.NameUpdateRequestDTO;
+import com.nequi.franchise.dto.ProductResponseDTO;
 import com.nequi.franchise.model.Branch;
 import com.nequi.franchise.model.Franchise;
+import com.nequi.franchise.model.Product;
 import com.nequi.franchise.repository.BranchRepository;
 import com.nequi.franchise.repository.FranchiseRepository;
 import lombok.RequiredArgsConstructor;
@@ -147,6 +149,23 @@ public class BranchService {
                 .createdAt(branch.getCreatedAt())
                 .updatedAt(branch.getUpdatedAt())
                 .franchiseId(branch.getFranchise().getId())
+                .products(branch.getProducts() != null ?
+                    branch.getProducts().stream()
+                        .map(this::mapProductToResponseDTO)
+                        .collect(Collectors.toList()) : null)
+                .build();
+    }
+
+    private ProductResponseDTO mapProductToResponseDTO(Product product) {
+        return ProductResponseDTO.builder()
+                .id(product.getId())
+                .name(product.getName())
+                .description(product.getDescription())
+                .price(product.getPrice())
+                .stock(product.getStock())
+                .createdAt(product.getCreatedAt())
+                .updatedAt(product.getUpdatedAt())
+                .branchId(product.getBranch().getId())
                 .build();
     }
 }

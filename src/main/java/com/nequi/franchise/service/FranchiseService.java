@@ -1,9 +1,14 @@
 package com.nequi.franchise.service;
 
+import com.nequi.franchise.dto.BranchResponseDTO;
 import com.nequi.franchise.dto.FranchiseRequestDTO;
 import com.nequi.franchise.dto.FranchiseResponseDTO;
 import com.nequi.franchise.dto.NameUpdateRequestDTO;
+import com.nequi.franchise.dto.ProductResponseDTO;
+import com.nequi.franchise.model.Branch;
 import com.nequi.franchise.model.Franchise;
+import com.nequi.franchise.model.Product;
+import com.nequi.franchise.repository.BranchRepository;
 import com.nequi.franchise.repository.FranchiseRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,12 +28,13 @@ import java.util.stream.Collectors;
 public class FranchiseService {
 
     private final FranchiseRepository franchiseRepository;
+    private final BranchRepository branchRepository;
 
     @Cacheable(value = "franchises", key = "#id")
     @Transactional(readOnly = true)
     public FranchiseResponseDTO findById(Long id) {
         log.debug("Buscando franquicia con ID: {}", id);
-        Franchise franchise = franchiseRepository.findById(id)
+        Franchise franchise = franchiseRepository.findByIdWithBranches(id)
                 .orElseThrow(() -> {
                     log.error("Franquicia no encontrada con ID: {}", id);
                     return new RuntimeException("Franquicia no encontrada con ID: " + id);
@@ -41,7 +47,7 @@ public class FranchiseService {
     @Transactional(readOnly = true)
     public List<FranchiseResponseDTO> findAll() {
         log.debug("Obteniendo todas las franquicias");
-        List<Franchise> franchises = franchiseRepository.findAll();
+        List<Franchise> franchises = franchiseRepository.findAllWithBranches();
         log.info("Se encontraron {} franquicias", franchises.size());
         return franchises.stream()
                 .map(this::mapToResponseDTO)
@@ -138,6 +144,43 @@ public class FranchiseService {
                 .description(franchise.getDescription())
                 .createdAt(franchise.getCreatedAt())
                 .updatedAt(franchise.getUpdatedAt())
+                .branches(franchise.getBranches() != null ? 
+                    franchise.getBranches().stream()
+                        .map(this::mapBranchToResponseDTO)
+                        .toList() : null)
+                .build();
+    }
+
+    private BranchResponseDTO mapBranchToResponseDTO(Branch branch) {
+        // Cargar los productos de la branch
+        Branch branchWithProducts = branchRepository.findById(branch.getId())
+                .orElse(branch);
+        
+        return BranchResponseDTO.builder()
+                .id(branchWithProducts.getId())
+                .name(branchWithProducts.getName())
+                .address(branchWithProducts.getAddress())
+                .phoneNumber(branchWithProducts.getPhoneNumber())
+                .franchiseId(branchWithProducts.getFranchise().getId())
+                .createdAt(branchWithProducts.getCreatedAt())
+                .updatedAt(branchWithProducts.getUpdatedAt())
+                .products(branchWithProducts.getProducts() != null ?
+                    branchWithProducts.getProducts().stream()
+                        .map(this::mapProductToResponseDTO)
+                        .collect(Collectors.toList()) : null)
+                .build();
+    }
+
+    private ProductResponseDTO mapProductToResponseDTO(Product product) {
+        return ProductResponseDTO.builder()
+                .id(product.getId())
+                .name(product.getName())
+                .description(product.getDescription())
+                .price(product.getPrice())
+                .stock(product.getStock())
+                .createdAt(product.getCreatedAt())
+                .updatedAt(product.getUpdatedAt())
+                .branchId(product.getBranch().getId())
                 .build();
     }
 }
