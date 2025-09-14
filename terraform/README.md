@@ -273,27 +273,6 @@ alert_email = "tu-email@ejemplo.com"
 terraform apply
 ```
 
-3. Confirma suscripción en tu email
-
-## 💰 Costos
-
-### Estimación Mensual (us-east-1)
-
-| Recurso | Costo Estimado |
-|---------|----------------|
-| RDS db.t3.micro | $15-20 |
-| VPC NAT Gateway | $45 |
-| Storage (20GB) | $2 |
-| CloudWatch Logs | $1-3 |
-| SNS | $0.50 |
-| **Total** | **~$65-70** |
-
-### Optimizaciones de Costo
-
-1. **Desarrollo**: Usar `db.t3.micro` y eliminar NAT Gateway
-2. **Producción**: Usar instancias reservadas para ahorrar hasta 60%
-3. **Storage**: Ajustar `db_max_allocated_storage` según necesidades
-
 ## 🔧 Troubleshooting
 
 ### Problemas Comunes
@@ -353,38 +332,3 @@ rm -f .terraform.lock.hcl
 # Re-inicializar
 terraform init
 ```
-
-## 📚 Recursos Adicionales
-
-- [Documentación de Terraform](https://www.terraform.io/docs)
-- [Documentación de AWS Provider](https://registry.terraform.io/providers/hashicorp/aws/latest/docs)
-- [Mejores Prácticas de Terraform](https://www.terraform.io/docs/cloud/guides/recommended-practices/index.html)
-- [AWS RDS Documentation](https://docs.aws.amazon.com/rds/)
-
-## 🤝 Contribución
-
-1. Fork el proyecto
-2. Crea una rama para tu feature (`git checkout -b feature/nueva-funcionalidad`)
-3. Commit tus cambios (`git commit -am 'Agregar nueva funcionalidad'`)
-4. Push a la rama (`git push origin feature/nueva-funcionalidad`)
-5. Abre un Pull Request
-
-## 📄 Licencia
-
-Este proyecto está bajo la Licencia MIT. Ver el archivo `LICENSE` para más detalles.
-
-## 👨‍💻 Autor
-
-**Camilo Castro E.**
-- Email: camilo0119@gmail.com
-- GitHub: [@camilocastro](https://github.com/camilocastro)
-
----
-
-## 🚨 Notas Importantes
-
-1. **Nunca** commitees `terraform.tfvars` con contraseñas reales
-2. **Siempre** haz backup antes de destruir infraestructura de producción
-3. **Verifica** los costos antes de desplegar en producción
-4. **Monitorea** el uso de recursos regularmente
-5. **Actualiza** las versiones de Terraform y providers regularmente
