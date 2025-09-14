@@ -13,6 +13,8 @@ API REST para la gestión de franquicias, sucursales y productos desarrollada co
 - ✅ Persistencia con MySQL y JPA/Hibernate
 - ✅ Reducción de código boilerplate con Lombok
 - ✅ **Logging profesional** con SLF4J
+- ✅ **Documentación API con Swagger/OpenAPI**
+- ✅ **Infraestructura como Código con Terraform**
 
 ## Tecnologías
 
@@ -25,6 +27,9 @@ API REST para la gestión de franquicias, sucursales y productos desarrollada co
 - **Lombok**
 - **SLF4J + Logback**
 - **Maven**
+- **Terraform**
+- **AWS RDS**
+- **Docker**
 
 ## Configuración
 
@@ -161,6 +166,59 @@ INFO  - Actualizando nombre de franquicia con ID: 1 a: McDonalds Actualizado
 INFO  - Nombre de franquicia actualizado exitosamente: McDonalds -> McDonalds Actualizado (ID: 1)
 INFO  - Nombre de franquicia actualizado exitosamente con ID: 1
 ```
+
+## 🏗️ Infraestructura como Código
+
+El proyecto incluye infraestructura como código con **Terraform** para aprovisionar la persistencia de datos en AWS.
+
+### Características de la Infraestructura
+
+- **AWS RDS MySQL** con alta disponibilidad
+- **VPC** con subnets públicas y privadas
+- **Security Groups** configurados para seguridad
+- **CloudWatch** para monitoreo y alertas
+- **Backups automáticos** con retención configurable
+- **Performance Insights** habilitado
+- **Parámetros optimizados** para MySQL
+
+### Despliegue Rápido
+
+```bash
+# 1. Configurar variables
+cd terraform
+cp terraform.tfvars.example terraform.tfvars
+# Editar terraform.tfvars con tus valores
+
+# 2. Desplegar infraestructura
+./deploy.sh
+
+# 3. Configurar aplicación
+./info.sh --env > ../.env
+# Editar .env con la contraseña de la base de datos
+```
+
+### Gestión de Infraestructura
+
+```bash
+# Ver información completa
+./info.sh
+
+# Solo información de base de datos
+./info.sh --database
+
+# Variables de entorno para la aplicación
+./info.sh --env
+
+# Destruir infraestructura
+./destroy.sh
+```
+
+### Costos Estimados
+
+- **Desarrollo**: ~$65-70/mes
+- **Producción**: Optimizable con instancias reservadas
+
+📖 **Documentación completa**: [terraform/README.md](terraform/README.md)
 
 ## Pruebas
 
