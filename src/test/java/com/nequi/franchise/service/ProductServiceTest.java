@@ -3,6 +3,7 @@ package com.nequi.franchise.service;
 import com.nequi.franchise.dto.ProductRequestDTO;
 import com.nequi.franchise.dto.ProductResponseDTO;
 import com.nequi.franchise.dto.StockUpdateRequestDTO;
+import com.nequi.franchise.dto.NameUpdateRequestDTO;
 import com.nequi.franchise.model.Branch;
 import com.nequi.franchise.model.Franchise;
 import com.nequi.franchise.model.Product;
@@ -154,5 +155,195 @@ class ProductServiceTest {
 
         verify(productRepository).existsById(1L);
         verify(productRepository).deleteById(1L);
+    }
+
+    @Test
+    void updateName_ShouldUpdateProductName_WhenValidRequest() {
+        // Given
+        Long productId = 1L;
+        Long branchId = 1L;
+        String newName = "Nuevo Producto";
+        NameUpdateRequestDTO request = NameUpdateRequestDTO.builder()
+                .name(newName)
+                .build();
+
+        Franchise franchise = Franchise.builder()
+                .id(1L)
+                .name("Test Franchise")
+                .description("Test Description")
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        Branch branch = Branch.builder()
+                .id(branchId)
+                .name("Test Branch")
+                .phoneNumber("123456789")
+                .franchise(franchise)
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        Product existingProduct = Product.builder()
+                .id(productId)
+                .name("Producto Original")
+                .description("Descripción original")
+                .price(new BigDecimal("100.00"))
+                .stock(50)
+                .branch(branch)
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        Product updatedProduct = Product.builder()
+                .id(productId)
+                .name(newName)
+                .description("Descripción original")
+                .price(new BigDecimal("100.00"))
+                .stock(50)
+                .branch(branch)
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        when(productRepository.findById(productId)).thenReturn(Optional.of(existingProduct));
+        when(productRepository.existsByNameAndBranchId(newName, branchId)).thenReturn(false);
+        when(productRepository.save(any(Product.class))).thenReturn(updatedProduct);
+
+        // When
+        ProductResponseDTO result = productService.updateName(productId, request);
+
+        // Then
+        assertNotNull(result);
+        assertEquals(productId, result.getId());
+        assertEquals(newName, result.getName());
+        assertEquals("Descripción original", result.getDescription());
+        assertEquals(new BigDecimal("100.00"), result.getPrice());
+        assertEquals(50, result.getStock());
+        assertEquals(branchId, result.getBranchId());
+
+        verify(productRepository).findById(productId);
+        verify(productRepository).existsByNameAndBranchId(newName, branchId);
+        verify(productRepository).save(any(Product.class));
+    }
+
+    @Test
+    void updateName_ShouldThrowRuntimeException_WhenProductNotFound() {
+        // Given
+        Long productId = 1L;
+        NameUpdateRequestDTO request = NameUpdateRequestDTO.builder()
+                .name("Nuevo Producto")
+                .build();
+
+        when(productRepository.findById(productId)).thenReturn(Optional.empty());
+
+        // When & Then
+        assertThrows(RuntimeException.class, () -> productService.updateName(productId, request));
+        verify(productRepository).findById(productId);
+        verify(productRepository, never()).existsByNameAndBranchId(anyString(), anyLong());
+        verify(productRepository, never()).save(any(Product.class));
+    }
+
+    @Test
+    void updateName_ShouldThrowRuntimeException_WhenNameAlreadyExistsInBranch() {
+        // Given
+        Long productId = 1L;
+        Long branchId = 1L;
+        String newName = "Producto Duplicado";
+        NameUpdateRequestDTO request = NameUpdateRequestDTO.builder()
+                .name(newName)
+                .build();
+
+        Franchise franchise = Franchise.builder()
+                .id(1L)
+                .name("Test Franchise")
+                .description("Test Description")
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        Branch branch = Branch.builder()
+                .id(branchId)
+                .name("Test Branch")
+                .phoneNumber("123456789")
+                .franchise(franchise)
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        Product existingProduct = Product.builder()
+                .id(productId)
+                .name("Producto Original")
+                .description("Descripción original")
+                .price(new BigDecimal("100.00"))
+                .stock(50)
+                .branch(branch)
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        when(productRepository.findById(productId)).thenReturn(Optional.of(existingProduct));
+        when(productRepository.existsByNameAndBranchId(newName, branchId)).thenReturn(true);
+
+        // When & Then
+        assertThrows(RuntimeException.class, () -> productService.updateName(productId, request));
+        verify(productRepository).findById(productId);
+        verify(productRepository).existsByNameAndBranchId(newName, branchId);
+        verify(productRepository, never()).save(any(Product.class));
+    }
+
+    @Test
+    void updateName_ShouldAllowSameName_WhenUpdatingSameProduct() {
+        // Given
+        Long productId = 1L;
+        Long branchId = 1L;
+        String sameName = "Producto Original";
+        NameUpdateRequestDTO request = NameUpdateRequestDTO.builder()
+                .name(sameName)
+                .build();
+
+        Franchise franchise = Franchise.builder()
+                .id(1L)
+                .name("Test Franchise")
+                .description("Test Description")
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        Branch branch = Branch.builder()
+                .id(branchId)
+                .name("Test Branch")
+                .phoneNumber("123456789")
+                .franchise(franchise)
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        Product existingProduct = Product.builder()
+                .id(productId)
+                .name(sameName)
+                .description("Descripción original")
+                .price(new BigDecimal("100.00"))
+                .stock(50)
+                .branch(branch)
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        when(productRepository.findById(productId)).thenReturn(Optional.of(existingProduct));
+        when(productRepository.existsByNameAndBranchId(sameName, branchId)).thenReturn(true);
+        when(productRepository.save(any(Product.class))).thenReturn(existingProduct);
+
+        // When
+        ProductResponseDTO result = productService.updateName(productId, request);
+
+        // Then
+        assertNotNull(result);
+        assertEquals(productId, result.getId());
+        assertEquals(sameName, result.getName());
+
+        verify(productRepository).findById(productId);
+        verify(productRepository).existsByNameAndBranchId(sameName, branchId);
+        verify(productRepository).save(any(Product.class));
     }
 }

@@ -2,6 +2,7 @@ package com.nequi.franchise.service;
 
 import com.nequi.franchise.dto.FranchiseRequestDTO;
 import com.nequi.franchise.dto.FranchiseResponseDTO;
+import com.nequi.franchise.dto.NameUpdateRequestDTO;
 import com.nequi.franchise.model.Franchise;
 import com.nequi.franchise.repository.FranchiseRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -120,5 +121,126 @@ class FranchiseServiceTest {
         assertThrows(RuntimeException.class, () -> franchiseService.deleteById(1L));
         verify(franchiseRepository).existsById(1L);
         verify(franchiseRepository, never()).deleteById(1L);
+    }
+
+    @Test
+    void updateName_ShouldUpdateFranchiseName_WhenValidRequest() {
+        // Given
+        Long franchiseId = 1L;
+        String newName = "Nueva Franquicia";
+        NameUpdateRequestDTO request = NameUpdateRequestDTO.builder()
+                .name(newName)
+                .build();
+
+        Franchise existingFranchise = Franchise.builder()
+                .id(franchiseId)
+                .name("Franquicia Original")
+                .description("Descripción original")
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        Franchise updatedFranchise = Franchise.builder()
+                .id(franchiseId)
+                .name(newName)
+                .description("Descripción original")
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        when(franchiseRepository.findById(franchiseId)).thenReturn(Optional.of(existingFranchise));
+        when(franchiseRepository.existsByNameIgnoreCase(newName)).thenReturn(false);
+        when(franchiseRepository.save(any(Franchise.class))).thenReturn(updatedFranchise);
+
+        // When
+        FranchiseResponseDTO result = franchiseService.updateName(franchiseId, request);
+
+        // Then
+        assertNotNull(result);
+        assertEquals(franchiseId, result.getId());
+        assertEquals(newName, result.getName());
+        assertEquals("Descripción original", result.getDescription());
+
+        verify(franchiseRepository).findById(franchiseId);
+        verify(franchiseRepository).existsByNameIgnoreCase(newName);
+        verify(franchiseRepository).save(any(Franchise.class));
+    }
+
+    @Test
+    void updateName_ShouldThrowRuntimeException_WhenFranchiseNotFound() {
+        // Given
+        Long franchiseId = 1L;
+        NameUpdateRequestDTO request = NameUpdateRequestDTO.builder()
+                .name("Nueva Franquicia")
+                .build();
+
+        when(franchiseRepository.findById(franchiseId)).thenReturn(Optional.empty());
+
+        // When & Then
+        assertThrows(RuntimeException.class, () -> franchiseService.updateName(franchiseId, request));
+        verify(franchiseRepository).findById(franchiseId);
+        verify(franchiseRepository, never()).existsByNameIgnoreCase(anyString());
+        verify(franchiseRepository, never()).save(any(Franchise.class));
+    }
+
+    @Test
+    void updateName_ShouldThrowRuntimeException_WhenNameAlreadyExists() {
+        // Given
+        Long franchiseId = 1L;
+        String newName = "Franquicia Duplicada";
+        NameUpdateRequestDTO request = NameUpdateRequestDTO.builder()
+                .name(newName)
+                .build();
+
+        Franchise existingFranchise = Franchise.builder()
+                .id(franchiseId)
+                .name("Franquicia Original")
+                .description("Descripción original")
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        when(franchiseRepository.findById(franchiseId)).thenReturn(Optional.of(existingFranchise));
+        when(franchiseRepository.existsByNameIgnoreCase(newName)).thenReturn(true);
+
+        // When & Then
+        assertThrows(RuntimeException.class, () -> franchiseService.updateName(franchiseId, request));
+        verify(franchiseRepository).findById(franchiseId);
+        verify(franchiseRepository).existsByNameIgnoreCase(newName);
+        verify(franchiseRepository, never()).save(any(Franchise.class));
+    }
+
+    @Test
+    void updateName_ShouldAllowSameName_WhenUpdatingSameFranchise() {
+        // Given
+        Long franchiseId = 1L;
+        String sameName = "Franquicia Original";
+        NameUpdateRequestDTO request = NameUpdateRequestDTO.builder()
+                .name(sameName)
+                .build();
+
+        Franchise existingFranchise = Franchise.builder()
+                .id(franchiseId)
+                .name(sameName)
+                .description("Descripción original")
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        when(franchiseRepository.findById(franchiseId)).thenReturn(Optional.of(existingFranchise));
+        when(franchiseRepository.existsByNameIgnoreCase(sameName)).thenReturn(true);
+        when(franchiseRepository.save(any(Franchise.class))).thenReturn(existingFranchise);
+
+        // When
+        FranchiseResponseDTO result = franchiseService.updateName(franchiseId, request);
+
+        // Then
+        assertNotNull(result);
+        assertEquals(franchiseId, result.getId());
+        assertEquals(sameName, result.getName());
+
+        verify(franchiseRepository).findById(franchiseId);
+        verify(franchiseRepository).existsByNameIgnoreCase(sameName);
+        verify(franchiseRepository).save(any(Franchise.class));
     }
 }

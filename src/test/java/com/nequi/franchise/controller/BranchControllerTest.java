@@ -3,6 +3,7 @@ package com.nequi.franchise.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nequi.franchise.dto.BranchRequestDTO;
 import com.nequi.franchise.dto.BranchResponseDTO;
+import com.nequi.franchise.dto.NameUpdateRequestDTO;
 import com.nequi.franchise.service.BranchService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -115,5 +116,69 @@ class BranchControllerTest {
     void deleteBranch_ShouldReturnNoContent_WhenBranchExists() throws Exception {
         mockMvc.perform(delete("/api/branches/1"))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void updateBranchName_ShouldReturnUpdatedBranch_WhenValidRequest() throws Exception {
+        // Given
+        Long branchId = 1L;
+        String newName = "Sucursal Actualizada";
+        NameUpdateRequestDTO request = NameUpdateRequestDTO.builder()
+                .name(newName)
+                .build();
+
+        BranchResponseDTO response = BranchResponseDTO.builder()
+                .id(branchId)
+                .name(newName)
+                .address("Test Address")
+                .phoneNumber("123456789")
+                .franchiseId(1L)
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        when(branchService.updateName(branchId, request)).thenReturn(response);
+
+        // When & Then
+        mockMvc.perform(patch("/api/branches/{id}/name", branchId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(branchId))
+                .andExpect(jsonPath("$.name").value(newName))
+                .andExpect(jsonPath("$.address").value("Test Address"))
+                .andExpect(jsonPath("$.phoneNumber").value("123456789"))
+                .andExpect(jsonPath("$.franchiseId").value(1L));
+    }
+
+    @Test
+    void updateBranchName_ShouldReturnBadRequest_WhenInvalidRequest() throws Exception {
+        // Given
+        Long branchId = 1L;
+        NameUpdateRequestDTO invalidRequest = NameUpdateRequestDTO.builder()
+                .name("") // Invalid: empty name
+                .build();
+
+        // When & Then
+        mockMvc.perform(patch("/api/branches/{id}/name", branchId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void updateBranchName_ShouldReturnBadRequest_WhenNameTooLong() throws Exception {
+        // Given
+        Long branchId = 1L;
+        String longName = "A".repeat(101); // Invalid: name too long
+        NameUpdateRequestDTO invalidRequest = NameUpdateRequestDTO.builder()
+                .name(longName)
+                .build();
+
+        // When & Then
+        mockMvc.perform(patch("/api/branches/{id}/name", branchId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest());
     }
 }

@@ -3,6 +3,7 @@ package com.nequi.franchise.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nequi.franchise.dto.FranchiseRequestDTO;
 import com.nequi.franchise.dto.FranchiseResponseDTO;
+import com.nequi.franchise.dto.NameUpdateRequestDTO;
 import com.nequi.franchise.service.FranchiseService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -108,6 +109,66 @@ class FranchiseControllerTest {
         invalidRequest.setName("");
 
         mockMvc.perform(post("/api/franchises")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void updateFranchiseName_ShouldReturnUpdatedFranchise_WhenValidRequest() throws Exception {
+        // Given
+        Long franchiseId = 1L;
+        String newName = "Franquicia Actualizada";
+        NameUpdateRequestDTO request = NameUpdateRequestDTO.builder()
+                .name(newName)
+                .build();
+
+        FranchiseResponseDTO response = FranchiseResponseDTO.builder()
+                .id(franchiseId)
+                .name(newName)
+                .description("Test Description")
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        when(franchiseService.updateName(franchiseId, request)).thenReturn(response);
+
+        // When & Then
+        mockMvc.perform(patch("/api/franchises/{id}/name", franchiseId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(franchiseId))
+                .andExpect(jsonPath("$.name").value(newName))
+                .andExpect(jsonPath("$.description").value("Test Description"));
+    }
+
+    @Test
+    void updateFranchiseName_ShouldReturnBadRequest_WhenInvalidRequest() throws Exception {
+        // Given
+        Long franchiseId = 1L;
+        NameUpdateRequestDTO invalidRequest = NameUpdateRequestDTO.builder()
+                .name("") // Invalid: empty name
+                .build();
+
+        // When & Then
+        mockMvc.perform(patch("/api/franchises/{id}/name", franchiseId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void updateFranchiseName_ShouldReturnBadRequest_WhenNameTooLong() throws Exception {
+        // Given
+        Long franchiseId = 1L;
+        String longName = "A".repeat(101); // Invalid: name too long
+        NameUpdateRequestDTO invalidRequest = NameUpdateRequestDTO.builder()
+                .name(longName)
+                .build();
+
+        // When & Then
+        mockMvc.perform(patch("/api/franchises/{id}/name", franchiseId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(invalidRequest)))
                 .andExpect(status().isBadRequest());
